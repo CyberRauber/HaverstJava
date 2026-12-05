@@ -1,5 +1,11 @@
 plugins { id 'com.android.application' }
 
+configurations {
+    // libGDX publica os binários nativos como JARs por ABI.
+    // Eles precisam ser extraídos para jniLibs antes de empacotar o APK.
+    natives
+}
+
 android {
     namespace 'com.nexorural.android'
     compileSdk 36
@@ -7,10 +13,15 @@ android {
         applicationId 'com.nexorural.android'
         minSdk 23
         targetSdk 35
-        versionCode 4
-        versionName '0.3.1'
+        versionCode 5
+        versionName '0.3.2'
     }
-    sourceSets { main { assets.srcDirs = ['../assets'] } }
+    sourceSets {
+        main {
+            assets.srcDirs = ['../assets']
+            jniLibs.srcDirs = ["$buildDir/generated/jniLibs"]
+        }
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -23,7 +34,48 @@ android {
 dependencies {
     implementation project(':core')
     implementation 'com.badlogicgames.gdx:gdx-backend-android:1.14.2'
-    implementation 'com.badlogicgames.gdx:gdx-platform:1.14.2:natives-armeabi-v7a'
-    implementation 'com.badlogicgames.gdx:gdx-platform:1.14.2:natives-arm64-v8a'
-    implementation 'com.badlogicgames.gdx:gdx-platform:1.14.2:natives-x86_64'
+
+    natives 'com.badlogicgames.gdx:gdx-platform:1.14.2:natives-arm64-v8a'
+    natives 'com.badlogicgames.gdx:gdx-platform:1.14.2:natives-armeabi-v7a'
+    natives 'com.badlogicgames.gdx:gdx-platform:1.14.2:natives-x86_64'
+}
+
+def generatedJniLibs = layout.buildDirectory.dir('generated/jniLibs')
+
+def copyAndroidNatives = tasks.register('copyAndroidNatives') {
+    inputs.files(configurations.natives)
+    outputs.dir(generatedJniLibs)
+
+    doLast {
+        def abiByClassifier = [
+            'natives-arm64-v8a.jar': 'arm64-v8a',
+            'natives-armeabi-v7a.jar': 'armeabi-v7a',
+            'natives-x86_64.jar': 'x86_64'
+        ]
+
+        configurations.natives.files.each { nativeJar ->
+            def abi = abiByClassifier.find { classifier, value ->
+                nativeJar.name.endsWith(classifier)
+            }?.value
+
+            if (abi != null) {
+                def destination = new File(generatedJniLibs.get().asFile, abi)
+                destination.mkdirs()
+
+                copy {
+                    from zipTree(nativeJar)
+                    include '*.so'
+                    into destination
+                }
+            }
+        }
+    }
+}
+
+// Faz os binários do LibGDX existirem antes da etapa de merge JNI do APK.
+tasks.configureEach { task ->
+    if (task.name.startsWith('merge') &&
+        (task.name.contains('JniLibFolders') || task.name.contains('NativeLibs'))) {
+        task.dependsOn(copyAndroidNatives)
+    }
 }
