@@ -1,0 +1,116 @@
+/mnt/data/nexo-rural/core/src/main/java/com/nexorural/gameplay/GameSession.java:43: error: cannot find symbol
+        fleet.active().program=program;statistics=new GameStatistics();lastResult=null;simulationMode=false;
+                                       ^
+  symbol:   variable statistics
+  location: class GameSession
+/mnt/data/nexo-rural/core/src/main/java/com/nexorural/gameplay/GameSession.java:49: error: cannot find symbol
+        int cropsBefore=sumCrops(),woodBefore=inventory.count(Resource.WOOD),mineralsBefore=sumMinerals(),coinsBefore=inventory.coins();
+                        ^
+  symbol:   method sumCrops()
+  location: class GameSession
+/mnt/data/nexo-rural/core/src/main/java/com/nexorural/gameplay/GameSession.java:49: error: cannot find symbol
+        int cropsBefore=sumCrops(),woodBefore=inventory.count(Resource.WOOD),mineralsBefore=sumMinerals(),coinsBefore=inventory.coins();
+                                                                                            ^
+  symbol:   method sumMinerals()
+  location: class GameSession
+/mnt/data/nexo-rural/core/src/main/java/com/nexorural/gameplay/GameSession.java:53: error: cannot find symbol
+        if(!simulation){if(fleet.active()!=null)fleet.active().status=result.success()?"Conclu?do":"Erro: "+result.error();statistics.recordProgram(result.instructions());statistics.recordCrops(Math.max(0,sumCrops()-cropsBefore));statistics.recordWood(Math.max(0,inventory.count(Resource.WOOD)-woodBefore));statistics.recordMinerals(Math.max(0,sumMinerals()-mineralsBefore));if(inventory.coins()>coinsBefore)statistics.recordSale();}
+                                                                                                                           ^
+  symbol:   variable statistics
+  location: class GameSession
+/mnt/data/nexo-rural/core/src/main/java/com/nexorural/gameplay/GameSession.java:53: error: cannot find symbol
+        if(!simulation){if(fleet.active()!=null)fleet.active().status=result.success()?"Conclu?do":"Erro: "+result.error();statistics.recordProgram(result.instructions());statistics.recordCrops(Math.max(0,sumCrops()-cropsBefore));statistics.recordWood(Math.max(0,inventory.count(Resource.WOOD)-woodBefore));statistics.recordMinerals(Math.max(0,sumMinerals()-mineralsBefore));if(inventory.coins()>coinsBefore)statistics.recordSale();}
+                                                                                                                                                                           ^
+  symbol:   variable statistics
+  location: class GameSession
+/mnt/data/nexo-rural/core/src/main/java/com/nexorural/gameplay/GameSession.java:53: error: cannot find symbol
+        if(!simulation){if(fleet.active()!=null)fleet.active().status=result.success()?"Conclu?do":"Erro: "+result.error();statistics.recordProgram(result.instructions());statistics.recordCrops(Math.max(0,sumCrops()-cropsBefore));statistics.recordWood(Math.max(0,inventory.count(Resource.WOOD)-woodBefore));statistics.recordMinerals(Math.max(0,sumMinerals()-mineralsBefore));if(inventory.coins()>coinsBefore)statistics.recordSale();}
+                                                                                                                                                                                                             ^
+  symbol:   method sumCrops()
+  location: class GameSession
+/mnt/data/nexo-rural/core/src/main/java/com/nexorural/gameplay/GameSession.java:53: error: cannot find symbol
+        if(!simulation){if(fleet.active()!=null)fleet.active().status=result.success()?"Conclu?do":"Erro: "+result.error();statistics.recordProgram(result.instructions());statistics.recordCrops(Math.max(0,sumCrops()-cropsBefore));statistics.recordWood(Math.max(0,inventory.count(Resource.WOOD)-woodBefore));statistics.recordMinerals(Math.max(0,sumMinerals()-mineralsBefore));if(inventory.coins()>coinsBefore)statistics.recordSale();}
+                                                                                                                                                                                                                                      ^
+  symbol:   variable statistics
+  location: class GameSession
+/mnt/data/nexo-rural/core/src/main/java/com/nexorural/gameplay/GameSession.java:53: error: cannot find symbol
+        if(!simulation){if(fleet.active()!=null)fleet.active().status=result.success()?"Conclu?do":"Erro: "+result.error();statistics.recordProgram(result.instructions());statistics.recordCrops(Math.max(0,sumCrops()-cropsBefore));statistics.recordWood(Math.max(0,inventory.count(Resource.WOOD)-woodBefore));statistics.recordMinerals(Math.max(0,sumMinerals()-mineralsBefore));if(inventory.coins()>coinsBefore)statistics.recordSale();}
+                                                                                                                                                                                                                                                                                                                   ^
+  symbol:   variable statistics
+  location: class GameSession
+/mnt/data/nexo-rural/core/src/main/java/com/nexorural/gameplay/GameSession.java:53: error: cannot find symbol
+        if(!simulation){if(fleet.active()!=null)fleet.active().status=result.success()?"Conclu?do":"Erro: "+result.error();statistics.recordProgram(result.instructions());statistics.recordCrops(Math.max(0,sumCrops()-cropsBefore));statistics.recordWood(Math.max(0,inventory.count(Resource.WOOD)-woodBefore));statistics.recordMinerals(Math.max(0,sumMinerals()-mineralsBefore));if(inventory.coins()>coinsBefore)statistics.recordSale();}
+                                                                                                                                                                                                                                                                                                                                                        ^
+  symbol:   method sumMinerals()
+  location: class GameSession
+/mnt/data/nexo-rural/core/src/main/java/com/nexorural/gameplay/GameSession.java:53: error: cannot find symbol
+        if(!simulation){if(fleet.active()!=null)fleet.active().status=result.success()?"Conclu?do":"Erro: "+result.error();statistics.recordProgram(result.instructions());statistics.recordCrops(Math.max(0,sumCrops()-cropsBefore));statistics.recordWood(Math.max(0,inventory.count(Resource.WOOD)-woodBefore));statistics.recordMinerals(Math.max(0,sumMinerals()-mineralsBefore));if(inventory.coins()>coinsBefore)statistics.recordSale();}
+                                                                                                                                                                                                                                                                                                                                                                                                                        ^
+  symbol:   variable statistics
+  location: class GameSession
+/mnt/data/nexo-rural/core/src/main/java/com/nexorural/gameplay/GameSession.java:123: error: cannot find symbol
+        statistics=new GameStatistics();statistics.restore(s.programsExecuted,s.instructionsExecuted,s.daysAdvanced,s.cropsHarvested,s.woodCollected,s.mineralsMined,s.itemsSold);
+        ^
+  symbol:   variable statistics
+  location: class GameSession
+/mnt/data/nexo-rural/core/src/main/java/com/nexorural/gameplay/GameSession.java:123: error: cannot find symbol
+        statistics=new GameStatistics();statistics.restore(s.programsExecuted,s.instructionsExecuted,s.daysAdvanced,s.cropsHarvested,s.woodCollected,s.mineralsMined,s.itemsSold);
+                                                            ^
+  symbol:   variable programsExecuted
+  location: variable s of type GameSave
+/mnt/data/nexo-rural/core/src/main/java/com/nexorural/gameplay/GameSession.java:123: error: cannot find symbol
+        statistics=new GameStatistics();statistics.restore(s.programsExecuted,s.instructionsExecuted,s.daysAdvanced,s.cropsHarvested,s.woodCollected,s.mineralsMined,s.itemsSold);
+                                                                               ^
+  symbol:   variable instructionsExecuted
+  location: variable s of type GameSave
+/mnt/data/nexo-rural/core/src/main/java/com/nexorural/gameplay/GameSession.java:123: error: cannot find symbol
+        statistics=new GameStatistics();statistics.restore(s.programsExecuted,s.instructionsExecuted,s.daysAdvanced,s.cropsHarvested,s.woodCollected,s.mineralsMined,s.itemsSold);
+                                                                                                      ^
+  symbol:   variable daysAdvanced
+  location: variable s of type GameSave
+/mnt/data/nexo-rural/core/src/main/java/com/nexorural/gameplay/GameSession.java:123: error: cannot find symbol
+        statistics=new GameStatistics();statistics.restore(s.programsExecuted,s.instructionsExecuted,s.daysAdvanced,s.cropsHarvested,s.woodCollected,s.mineralsMined,s.itemsSold);
+                                                                                                                     ^
+  symbol:   variable cropsHarvested
+  location: variable s of type GameSave
+/mnt/data/nexo-rural/core/src/main/java/com/nexorural/gameplay/GameSession.java:123: error: cannot find symbol
+        statistics=new GameStatistics();statistics.restore(s.programsExecuted,s.instructionsExecuted,s.daysAdvanced,s.cropsHarvested,s.woodCollected,s.mineralsMined,s.itemsSold);
+                                                                                                                                      ^
+  symbol:   variable woodCollected
+  location: variable s of type GameSave
+/mnt/data/nexo-rural/core/src/main/java/com/nexorural/gameplay/GameSession.java:123: error: cannot find symbol
+        statistics=new GameStatistics();statistics.restore(s.programsExecuted,s.instructionsExecuted,s.daysAdvanced,s.cropsHarvested,s.woodCollected,s.mineralsMined,s.itemsSold);
+                                                                                                                                                      ^
+  symbol:   variable mineralsMined
+  location: variable s of type GameSave
+/mnt/data/nexo-rural/core/src/main/java/com/nexorural/gameplay/GameSession.java:123: error: cannot find symbol
+        statistics=new GameStatistics();statistics.restore(s.programsExecuted,s.instructionsExecuted,s.daysAdvanced,s.cropsHarvested,s.woodCollected,s.mineralsMined,s.itemsSold);
+                                                                                                                                                                      ^
+  symbol:   variable itemsSold
+  location: variable s of type GameSave
+/mnt/data/nexo-rural/core/src/main/java/com/nexorural/gameplay/GameSession.java:123: error: cannot find symbol
+        statistics=new GameStatistics();statistics.restore(s.programsExecuted,s.instructionsExecuted,s.daysAdvanced,s.cropsHarvested,s.woodCollected,s.mineralsMined,s.itemsSold);
+                                        ^
+  symbol:   variable statistics
+  location: class GameSession
+/mnt/data/nexo-rural/core/src/main/java/com/nexorural/progression/Achievement.java:16: error: cannot find symbol
+    public boolean unlocked(GameSession game){GameStatistics s=game.statistics();return switch(this){
+                                                                   ^
+  symbol:   method statistics()
+  location: variable game of type GameSession
+/mnt/data/nexo-rural/core/src/main/java/com/nexorural/progression/Achievement.java:21: error: cannot find symbol
+        case RESEARCHER -> game.techTree().unlocked().size()>=1;
+                                          ^
+  symbol:   method unlocked()
+  location: class TechTree
+/mnt/data/nexo-rural/tools/CoreChecks.java:17: error: cannot find symbol
+        ok(game.statistics().programsExecuted()==1&&Achievement.FIRST_PROGRAM.unlocked(game),"program statistics and first-program achievement");
+               ^
+  symbol:   method statistics()
+  location: variable game of type GameSession
+/mnt/data/nexo-rural/tools/CoreChecks.java:26: error: cannot find symbol
+        ok(game.statistics().programsExecuted()>=3,"program execution counter continues to grow");
+               ^
+  symbol:   method statistics()
+  location: variable game of type GameSession
+23 errors
