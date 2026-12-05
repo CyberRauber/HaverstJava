@@ -142,10 +142,11 @@ public final class NexoRuralGame extends ApplicationAdapter {
             button(132,210,98,44,"EXECUTAR","RUN");
             button(238,210,98,44,"SIMULAR","SIMULATE");
             button(344,210,108,44,"PESQUISA","TECH");
-            button(26,154,98,42,"DIA +","DAY");
-            button(132,154,98,42,"MINA","MINE");
-            button(238,154,98,42,"AULAS","LESSON");
-            button(344,154,108,42,"ITENS","INVENTORY");
+            button(26,154,80,42,"DIA +","DAY");
+            button(110,154,80,42,"DRONE","NEXT_DRONE");
+            button(194,154,80,42,"MINA","MINE");
+            button(278,154,80,42,"AULAS","LESSON");
+            button(362,154,90,42,"ITENS","INVENTORY");
         }
     }
     private void drawEditorShapes(){
