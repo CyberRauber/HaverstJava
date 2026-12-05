@@ -15,7 +15,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.ScreenUtils;
-import com.badlogic.gdx.utils.viewport.FitViewport;
+import com.badlogic.gdx.utils.viewport.ExtendViewport;
 import com.badlogic.gdx.files.FileHandle;
 import com.nexorural.automation.ProgramResult;
 import com.nexorural.farm.CropType;
@@ -24,6 +24,7 @@ import com.nexorural.inventory.Resource;
 import com.nexorural.mining.OreType;
 import com.nexorural.progression.LearningMission;
 import com.nexorural.progression.Achievement;
+import com.nexorural.progression.ProgramFeature;
 import com.nexorural.save.GameSave;
 import com.nexorural.save.SaveService;
 import com.nexorural.technology.Technology;
@@ -32,6 +33,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Mobile-first playable front end. All game rules live in GameSession and plain Java models. */
 public final class NexoRuralGame extends ApplicationAdapter {
@@ -39,17 +41,17 @@ public final class NexoRuralGame extends ApplicationAdapter {
     private static final float VW=480, VH=800;
     private static final Color BG=new Color(.945f,.937f,.88f,1),PANEL=new Color(1f,.995f,.965f,1),FOREST=new Color(.15f,.29f,.23f,1),LEAF=new Color(.43f,.60f,.37f,1),SOIL=new Color(.66f,.45f,.30f,1),GOLD=new Color(.91f,.74f,.39f,1),MUTED=new Color(.45f,.51f,.46f,1),INK=new Color(.14f,.22f,.18f,1),WATER=new Color(.35f,.63f,.62f,1),DARK=new Color(.055f,.10f,.075f,1),RED=new Color(.72f,.27f,.22f,1);
     private final List<UiButton> buttons=new ArrayList<>();
-    private SpriteBatch batch;private ShapeRenderer shapes;private BitmapFont font;private OrthographicCamera camera;private FitViewport viewport;private final Map<String,Texture> sprites=new HashMap<>();
+    private SpriteBatch batch;private ShapeRenderer shapes;private BitmapFont font;private OrthographicCamera camera;private ExtendViewport viewport;private final Map<String,Texture> sprites=new HashMap<>();
     private SaveService saves;private GameSession game;private Screen screen=Screen.MENU;private Music music;private final Map<String,Sound> sounds=new HashMap<>();private Preferences preferences;private boolean audioEnabled=true;
-    private int selectedX,selectedY,editorCursor;private CropType selectedCrop=CropType.WHEAT;private boolean editorActive;private boolean dirty;private float autosaveTimer;
+    private int selectedX,selectedY,editorCursor;private CropType selectedCrop=CropType.WHEAT;private boolean editorActive;private boolean dirty;private float autosaveTimer;private boolean farmResearchTab;private volatile boolean programRunning;private AtomicBoolean executionCancelled=new AtomicBoolean(false);
     private String status="Bem-vindo à sua fazenda!";private String console="Pronto para programar.";
 
     @Override public void create(){
         batch=new SpriteBatch();shapes=new ShapeRenderer();font=new BitmapFont();font.getData().setScale(1.05f);loadSprites();loadAudio();
-        camera=new OrthographicCamera();viewport=new FitViewport(VW,VH,camera);viewport.apply();camera.position.set(VW/2,VH/2,0);camera.update();
+        camera=new OrthographicCamera();viewport=new ExtendViewport(VW,VH,camera);viewport.apply();camera.position.set(VW/2,VH/2,0);camera.update();
         saves=new SaveService();game=new GameSession();try{GameSave data=saves.load();if(data!=null){game.restore(data);selectedX=game.farm().getX(game.activeDroneId());selectedY=game.farm().getY(game.activeDroneId());}}catch(RuntimeException ex){status="Save inválido; uma fazenda nova foi iniciada.";game.reset();}
         Gdx.input.setInputProcessor(new InputAdapter(){
-            @Override public boolean touchDown(int sx,int sy,int pointer,int button){Vector3 p=new Vector3(sx,sy,0);viewport.unproject(p);handleTouch(p.x,p.y);return true;}
+            @Override public boolean touchDown(int sx,int sy,int pointer,int button){Vector3 p=new Vector3(sx,sy,0);viewport.unproject(p);p.y+=(viewport.getWorldHeight()-VH)/2f;handleTouch(p.x,p.y);return true;}
             @Override public boolean keyDown(int key){
                 if(screen==Screen.EDITOR&&editorActive){if(key==Input.Keys.ENTER||key==Input.Keys.NUMPAD_ENTER){insertIndentedNewLine();return true;}if(key==Input.Keys.BACKSPACE){backspace();return true;}if(key==Input.Keys.LEFT){editorCursor=Math.max(0,editorCursor-1);return true;}if(key==Input.Keys.RIGHT){editorCursor=Math.min(game.program().length(),editorCursor+1);return true;}if(key==Input.Keys.HOME){editorCursor=game.program().lastIndexOf("\n",Math.max(0,editorCursor-1))+1;return true;}if(key==Input.Keys.END){int e=game.program().indexOf("\n",editorCursor);editorCursor=e<0?game.program().length():e;return true;}if(key==Input.Keys.ESCAPE||key==Input.Keys.BACK){editorActive=false;Gdx.input.setOnscreenKeyboardVisible(false);return true;}return false;}
                 if(key==Input.Keys.ESCAPE||key==Input.Keys.BACK){screen=Screen.FARM;return true;}return false;
@@ -86,12 +88,12 @@ public final class NexoRuralGame extends ApplicationAdapter {
 
     private void drawSpriteLayer(){
         if(sprites.isEmpty())return;batch.begin();
-        if(screen==Screen.MENU){drawSprite("barn",42,472,112,112);drawSprite("tree",325,470,100,100);drawSprite("drone",162,605,156,132);}
+        if(screen==Screen.MENU){drawSprite("barn",42,472,112,112);drawSprite("tree",325,470,100,100);drawSprite("drone",162,575,156,128);}
         else if(screen==Screen.FARM){
-            float cell=43,startX=68,startY=350;
+            float cell=farmCell(),startX=farmStartX(),startY=farmStartY();
             for(int y=0;y<game.farm().getHeight();y++)for(int x=0;x<game.farm().getWidth();x++){
                 var tile=game.farm().tileAt(x,y);float px=startX+x*cell,py=startY+(game.farm().getHeight()-1-y)*cell;
-                drawSprite(tile.isTilled()?"tilled_soil":"grass",px,py,cell-3,cell-3);
+                drawSprite(tile.isTilled()||!tile.isGrassReady()?"tilled_soil":"grass",px,py,cell-3,cell-3);
                 var node=game.farm().nodeAt(x,y);if(node!=null)drawSprite(node==com.nexorural.farm.WorldNodeType.TREE?"tree":"mushroom",px+1,py+1,cell-5,cell-5);
                 if(tile.getCrop()!=null)drawSprite(tile.getCrop().name().toLowerCase(),px+1,py+1,cell-5,cell-5);
                 if(tile.isWatered())drawSprite("pond",px+cell-17,py+cell-17,14,14);
@@ -124,18 +126,27 @@ public final class NexoRuralGame extends ApplicationAdapter {
     }
     private void drawFarmShapes(){
         shapes.setColor(BG);shapes.rect(0,0,VW,VH);panel(18,728,444,54);
-        float cell=43,startX=68,startY=350;
+        float cell=farmCell(),startX=farmStartX(),startY=farmStartY();
         for(int y=0;y<game.farm().getHeight();y++)for(int x=0;x<game.farm().getWidth();x++){
             var t=game.farm().tileAt(x,y);float px=startX+x*cell,py=startY+(game.farm().getHeight()-1-y)*cell;
-            shapes.setColor(t.isTilled()?SOIL:LEAF);shapes.rect(px,py,cell-3,cell-3);
-            if(t.isWatered()){shapes.setColor(WATER);shapes.circle(px+cell/2-1,py+cell/2-1,5);}
-            if(t.getCrop()!=null){shapes.setColor(t.canHarvest()?GOLD:FOREST);shapes.circle(px+cell/2-1,py+cell/2-1, t.canHarvest()?10:7);shapes.setColor(LEAF);shapes.rect(px+cell/2-2,py+cell/2-7,3,11);}
-            if(x==selectedX&&y==selectedY){shapes.setColor(PANEL);shapes.rect(px,py,cell-3,3);shapes.rect(px,py,3,cell-3);}
+            shapes.setColor(t.isTilled()?SOIL:(!t.isGrassReady()?MUTED:LEAF));shapes.rect(px,py,cell-3,cell-3);
+            if(t.isWatered()){shapes.setColor(WATER);shapes.circle(px+cell/2-1,py+cell/2-1,Math.max(3,cell*.12f));}
+            if(t.getCrop()!=null){shapes.setColor(t.canHarvest()?GOLD:FOREST);shapes.circle(px+cell/2-1,py+cell/2-1,t.canHarvest()?Math.max(6,cell*.23f):Math.max(5,cell*.16f));shapes.setColor(LEAF);shapes.rect(px+cell/2-2,py+cell/2-7,3,11);}
+            if(x==selectedX&&y==selectedY){shapes.setColor(PANEL);shapes.rect(px,py,cell-3,3);shapes.rect(px,py,3,cell-3);shapes.rect(px+cell-6,py,3,cell-3);}
         }
-        panel(18,270,444,66);panel(18,100,444,150);
-        button(26,210,98,48,"PREPARAR","TILL");button(132,210,98,48,"PLANTAR","PLANT");button(238,210,98,48,"IRRIGAR","WATER");button(344,210,108,48,"COLHER","HARVEST");
-        button(24,158,100,42,"DIA +","DAY");button(132,158,106,42,"CULTURA","CROP");button(246,158,104,42,"DRONE","NEXT_DRONE");button(358,158,96,42,"AULAS","LESSON");
-        navButtons();
+        panel(18,270,444,66);panel(18,92,444,54);
+        if(programRunning){
+            button(26,210,426,44,"PARAR EXECUÇÃO","STOP");
+        }else{
+            button(26,210,98,44,"CÓDIGO","EDITOR");
+            button(132,210,98,44,"EXECUTAR","RUN");
+            button(238,210,98,44,"SIMULAR","SIMULATE");
+            button(344,210,108,44,"PESQUISA","TECH");
+            button(26,154,98,42,"DIA +","DAY");
+            button(132,154,98,42,"MINA","MINE");
+            button(238,154,98,42,"AULAS","LESSON");
+            button(344,154,108,42,"ITENS","INVENTORY");
+        }
     }
     private void drawEditorShapes(){
         shapes.setColor(FOREST);shapes.rect(0,0,VW,VH);panelDark(18,210,444,500);button(26,142,132,48,"EXECUTAR","RUN");button(174,142,132,48,"SIMULAR","SIMULATE");button(322,142,132,48,"EXEMPLO","LOAD_EXAMPLE");button(26,82,130,44,"DOCUMENTAÇÃO","DOCS");button(166,82,130,44,"SALVAR","SAVE");button(306,82,148,44,"FAZENDA","FARM");
@@ -158,9 +169,20 @@ public final class NexoRuralGame extends ApplicationAdapter {
         button(25,225,86,42,"←","M_WEST");button(119,225,86,42,"↑","M_NORTH");button(213,225,86,42,"↓","M_SOUTH");button(307,225,86,42,"→","M_EAST");button(25,166,132,44,"MINERAR","DIG");button(169,166,132,44,"DESCER","DESCEND");button(313,166,142,44,"FAZENDA","FARM");navButtons();
     }
     private void drawTechShapes(){
-        shapes.setColor(BG);shapes.rect(0,0,VW,VH);panel(18,718,444,64);panel(18,130,444,560);
-        int i=0;for(Technology t:Technology.values()){float y=620-i*63;button(34,y,410,54,(game.techTree().isUnlocked(t)?"✓ ":"")+t.title,"TECH_"+t.name());i++;}
-        button(26,66,428,46,"VOLTAR À FAZENDA","FARM");
+        shapes.setColor(BG);shapes.rect(0,0,VW,VH);panel(18,718,444,64);panel(18,110,444,590);
+        button(26,660,204,40,"LINGUAGEM","TECH_LANG");button(244,660,210,40,"FAZENDA","TECH_FARM");
+        if(!farmResearchTab){
+            int i=0;
+            for(ProgramFeature f:ProgramFeature.values()){
+                if(f==ProgramFeature.HARVEST)continue;
+                boolean unlocked=game.isFeatureUnlocked(f),available=game.canUnlockFeature(f);
+                String label=(unlocked?"✓ ":available?"◆ ":"🔒 ")+f.title+" · "+f.costLabel();
+                button(26,610-i*47,428,40,label,"FEATURE_"+f.name());i++;
+            }
+        }else{
+            int i=0;for(Technology t:Technology.values()){float y=610-i*54;button(26,y,428,46,(game.techTree().isUnlocked(t)?"✓ ":"")+t.title,"TECH_"+t.name());i++;}
+        }
+        button(26,54,428,46,"VOLTAR À FAZENDA","FARM");
     }
     private void drawDocsShapes(){shapes.setColor(BG);shapes.rect(0,0,VW,VH);panel(18,120,444,660);button(26,54,428,50,"VOLTAR AO CÓDIGO","EDITOR");}
     private void drawStatsShapes(){shapes.setColor(BG);shapes.rect(0,0,VW,VH);panel(18,120,444,660);button(26,54,428,50,"VOLTAR AO MENU","MENU");}
@@ -171,17 +193,41 @@ public final class NexoRuralGame extends ApplicationAdapter {
     private void navButtons(){button(18,18,82,54,"FAZENDA","FARM");button(106,18,82,54,"CÓDIGO","EDITOR");button(194,18,82,54,"MINA","MINE");button(282,18,82,54,"PESQUISA","TECH");button(370,18,92,54,"ITENS","INVENTORY");}
     private void panel(float x,float y,float w,float h){shapes.setColor(PANEL);shapes.rect(x,y,w,h);}
     private void panelDark(float x,float y,float w,float h){shapes.setColor(new Color(.21f,.36f,.29f,1));shapes.rect(x,y,w,h);}
-    private void button(float x,float y,float w,float h,String label,String action){shapes.setColor(action.startsWith("TECH_")&&game.techTree().isUnlocked(Technology.valueOf(action.substring(5)))?LEAF:FOREST);shapes.rect(x,y,w,h);buttons.add(new UiButton(x,y,w,h,label,action));}
-    private void drawMenuText(){font.setColor(PANEL);font.getData().setScale(2.3f);font.draw(batch,"NEXO RURAL",96,752);font.getData().setScale(1.1f);font.draw(batch,"APRENDA JAVA AUTOMATIZANDO UMA FAZENDA",57,722);font.setColor(INK);font.draw(batch,"Plante, programe seu drone, descubra recursos",76,430);font.draw(batch,"e transforme pequenos comandos em automações.",76,408);font.setColor(MUTED);font.draw(batch,"Jogo educativo · Offline · Java simplificado",94,180);}
-    private void drawFarmText(){font.setColor(FOREST);font.getData().setScale(1.55f);font.draw(batch,"Fazenda central",30,762);font.getData().setScale(1f);font.setColor(MUTED);font.draw(batch,"DIA "+(game.farm().getTicks()+1)+"  •  DRONE "+game.activeDroneId()+" / "+game.fleet().size()+"  •  "+shortStatus(game.fleet().active().status,22),30,741);font.setColor(FOREST);font.draw(batch,"◈ "+game.inventory().coins(),370,760);font.draw(batch,"Nível "+game.progression().level()+"  •  XP "+game.progression().xp(),30,713);font.setColor(MUTED);font.draw(batch,"Toque em um terreno para selecionar",30,690);
-        font.setColor(INK);font.draw(batch,"Talhão principal",30,676);font.draw(batch,"Selecionado: "+selectedX+", "+selectedY+"  |  "+selectedCrop.name(),30,290);font.draw(batch,"Sementes: "+game.inventory().count(selectedCrop.seed)+"   Colheita: "+game.inventory().count(selectedCrop.harvest),30,272);
-        LearningMission m=game.currentMission();font.setColor(FOREST);if(m==null){font.draw(batch,"Todas as aulas concluídas! Explore a fazenda e as tecnologias.",30,236);}else{font.draw(batch,"AULA ATUAL: "+m.title,30,236);font.setColor(MUTED);font.draw(batch,m.objective,30,217);}
-        font.setColor(MUTED);font.draw(batch,shortStatus(status,66),30,116);font.draw(batch,shortStatus(console,66),30,96);
+    private void button(float x,float y,float w,float h,String label,String action){
+        if(action.startsWith("TECH_")&&!action.equals("TECH_LANG")&&!action.equals("TECH_FARM"))
+            shapes.setColor(game.techTree().isUnlocked(Technology.valueOf(action.substring(5)))?LEAF:FOREST);
+        else if(action.startsWith("FEATURE_")){
+            ProgramFeature f=ProgramFeature.valueOf(action.substring(8));
+            shapes.setColor(game.isFeatureUnlocked(f)?LEAF:(f.isAvailable(game.unlockedFeatures())?FOREST:MUTED));
+        }else shapes.setColor(FOREST);
+        shapes.rect(x,y,w,h);buttons.add(new UiButton(x,y,w,h,label,action));
+    }
+    private void drawMenuText(){font.setColor(PANEL);font.getData().setScale(2.3f);font.draw(batch,"NEXO RURAL",96,752);font.getData().setScale(1.1f);font.draw(batch,"APRENDA JAVA AUTOMATIZANDO UMA FAZENDA",57,722);font.setColor(INK);font.draw(batch,"Plante, programe seu drone e automatize tarefas.",76,448);font.draw(batch,"Use recursos para liberar novos comandos e tecnologias.",62,426);}
+    private void drawFarmText(){
+        font.setColor(FOREST);font.getData().setScale(1.55f);font.draw(batch,"Fazenda central",30,762);font.getData().setScale(1f);
+        font.setColor(MUTED);font.draw(batch,"DIA "+(game.farm().getTicks()+1)+"  •  DRONE "+game.activeDroneId()+" / "+game.fleet().size(),30,741);
+        font.setColor(FOREST);font.draw(batch,"◈ "+game.inventory().coins(),370,760);
+        font.draw(batch,"Nível "+game.progression().level()+"  •  XP "+game.progression().xp()+"  •  FENO "+game.inventory().count(Resource.HAY),30,713);
+        font.setColor(INK);font.draw(batch,"Terreno: "+selectedX+", "+selectedY+"  |  "+selectedCrop.name(),30,314);
+        font.draw(batch,"Sementes: "+game.inventory().count(selectedCrop.seed)+"   Colheita: "+game.inventory().count(selectedCrop.harvest),30,292);
+        font.setColor(MUTED);
+        if(programRunning)font.draw(batch,"Drone executando o programa... toque em PARAR para cancelar",30,126);
+        else font.draw(batch,shortStatus(status,64),30,126);
+        font.draw(batch,shortStatus(console,64),30,106);
     }
     private void drawEditorText(){font.setColor(GOLD);font.getData().setScale(1.35f);font.draw(batch,"LABORATÓRIO DE AUTOMAÇÃO",30,758);font.getData().setScale(1f);font.setColor(PANEL);font.draw(batch,"Edite o código tocando na área escura. O teclado do celular será aberto.",30,730);String[] lines=game.program().split("\\R",-1);int total=lines.length;int start=Math.max(0,total-18);for(int i=start;i<total;i++){String line=lines[i];if(editorActive&&i==lines.length-1)line=line+"  |";float y=622-(i-start)*21;font.setColor(MUTED);font.draw(batch,String.format("%02d",i+1),36,y);if(game.lastResult()!=null&&!game.lastResult().success()&&game.lastResult().line()==i+1)font.setColor(RED);else if(line.stripLeading().startsWith("//"))font.setColor(MUTED);else if(line.contains("if")||line.contains("else")||line.contains("while")||line.contains("for")||line.contains("int ")||line.contains("double ")||line.contains("boolean ")||line.contains("void "))font.setColor(GOLD);else if(line.contains("drone.")||line.contains("mine.")||line.contains("shop.")||line.contains("inventory."))font.setColor(new Color(.70f,.86f,.62f,1));else font.setColor(new Color(.87f,.91f,.84f,1));font.draw(batch,shortStatus(line,54),64,y);}font.setColor(GOLD);font.draw(batch,editorActive?"EDIÇÃO ATIVA  ·  Enter cria linha  ·  Backspace apaga":"Toque no código para editar",38,664);font.setColor(PANEL);font.draw(batch,"CONSOLE",30,235);font.setColor(new Color(.82f,.91f,.83f,1));if(game.lastResult()!=null){ProgramResult r=game.lastResult();String result=r.success()?"Executado: "+r.instructions()+" instruções":"Erro "+(r.line()>0?"na linha "+r.line()+": ":"")+r.error();font.draw(batch,shortStatus(result,60),30,215);int i=0;for(String l:r.log()){if(i++>2)break;font.draw(batch,shortStatus(l,65),30,194-i*18);}}else font.draw(batch,shortStatus(console,65),30,210);font.setColor(GOLD);font.draw(batch,"Limite seguro: 20.000 instruções / 250 ms por execução",30,185);}
     private void drawInventoryText(){font.setColor(FOREST);font.getData().setScale(1.6f);font.draw(batch,"Armazém e comércio",30,760);font.getData().setScale(1f);font.draw(batch,"Moedas: "+game.inventory().coins()+"  |  Espaço: "+game.inventory().usedSlots()+" / "+game.inventory().capacity(),30,733);font.draw(batch,"Cultura selecionada: "+selectedCrop.name()+"  ·  semente "+game.inventory().count(selectedCrop.seed),30,704);int y=672;for(Resource r:Resource.values()){int count=game.inventory().count(r);if(count>0||r.isCrop()){font.setColor(r.isCrop()?FOREST:MUTED);font.draw(batch,r.name()+": "+count,38,y);y-=27;}}font.setColor(MUTED);font.draw(batch,"Venda colheitas para obter moedas e compre sementes.",30,210);}
     private void drawMineText(){font.setColor(GOLD);font.getData().setScale(1.5f);font.draw(batch,"MINA SUBTERRÂNEA",30,760);font.getData().setScale(1f);font.setColor(PANEL);font.draw(batch,"Camada "+(game.mine().depth()+1)+" / "+game.mine().maxDepth()+"   •   Broca nível "+game.mine().drillPower(),30,730);OreType ore=game.mine().currentOre();font.draw(batch,"Drone: "+game.mine().x()+", "+game.mine().y()+"   •   Depósito: "+(ore==null?"Nenhum":ore.name()),30,278);font.draw(batch,"Use as setas para mover e MINERAR para coletar.",30,252);font.setColor(GOLD);font.draw(batch,"Recursos: pedra "+game.inventory().count(Resource.STONE)+" · cobre "+game.inventory().count(Resource.COPPER)+" · ferro "+game.inventory().count(Resource.IRON),28,120);}
-    private void drawTechText(){font.setColor(FOREST);font.getData().setScale(1.6f);font.draw(batch,"Árvore de tecnologias",30,760);font.getData().setScale(1f);font.draw(batch,"Nível "+game.progression().level()+"  •  Moedas "+game.inventory().coins(),30,733);int i=0;for(Technology t:Technology.values()){float y=646-i*63;font.setColor(PANEL);font.draw(batch,t.title,48,y+9);font.setColor(new Color(.88f,.93f,.88f,1));font.draw(batch,t.description+"  •  "+t.cost+" moedas · nível "+t.requiredLevel,48,y-11);font.setColor(GOLD);font.draw(batch,game.techTree().isUnlocked(t)?"Desbloqueada":"Toque para pesquisar",300,y-11);i++;}}
+    private void drawTechText(){
+        font.setColor(FOREST);font.getData().setScale(1.6f);font.draw(batch,"Árvore de desbloqueios",30,760);font.getData().setScale(1f);
+        if(!farmResearchTab){
+            font.draw(batch,"Feno: "+game.inventory().count(Resource.HAY)+"  |  Madeira: "+game.inventory().count(Resource.WOOD),30,733);
+            font.draw(batch,"Desbloqueie recursos e estruturas de programação usando o que coletou.",30,713);
+        }else{
+            font.draw(batch,"Nível "+game.progression().level()+"  •  Moedas "+game.inventory().coins(),30,733);
+            int i=0;for(Technology t:Technology.values()){float y=635-i*54;font.setColor(FOREST);font.draw(batch,t.title,40,y);font.setColor(INK);font.draw(batch,t.description+"  •  "+t.cost+" moedas · nível "+t.requiredLevel,40,y-18);font.setColor(GOLD);font.draw(batch,game.techTree().isUnlocked(t)?"Desbloqueada":"Toque para pesquisar",300,y-18);i++;}
+        }
+    }
     private void drawLessonText(){font.setColor(FOREST);font.getData().setScale(1.65f);font.draw(batch,"Academia Java",30,758);font.getData().setScale(1f);LearningMission m=game.currentMission();if(m==null){font.draw(batch,"Parabéns! Você concluiu todas as aulas disponíveis.",30,704);font.draw(batch,"Continue explorando, produzindo e desbloqueando tecnologias.",30,676);}else{font.setColor(GOLD);font.draw(batch,m.title,30,710);font.setColor(INK);font.draw(batch,m.objective,30,678);font.setColor(MUTED);font.draw(batch,"CONCEITO",30,634);font.setColor(FOREST);font.draw(batch,m.topic,30,610);font.setColor(MUTED);font.draw(batch,"DESAFIO",30,564);font.setColor(INK);font.draw(batch,"Escreva um programa que resolva o objetivo usando o conceito",30,540);font.draw(batch,"da aula. Execute-o para validar sua solução e ganhar "+m.reward+" moedas.",30,518);font.setColor(MUTED);font.draw(batch,"EXEMPLO DE CÓDIGO",30,474);String[] lines=m.example.split("\\R");int y=445;for(int i=0;i<Math.min(lines.length,10);i++){font.setColor(FOREST);font.draw(batch,shortStatus(lines[i],64),38,y);y-=24;}font.setColor(GOLD);font.draw(batch,"A aula só avança quando seu programa usa o conceito exigido.",30,220);}}
     private void drawStatsText(){
         var st=game.statistics();font.setColor(FOREST);font.getData().setScale(1.65f);font.draw(batch,"Estatísticas e conquistas",28,754);font.getData().setScale(1.0f);
@@ -216,14 +262,18 @@ public final class NexoRuralGame extends ApplicationAdapter {
     }
     private void drawButtonLabels(){font.getData().setScale(.92f);for(UiButton b:buttons){font.setColor(PANEL);font.draw(batch,b.label,b.x+Math.max(8,(b.w-b.label.length()*7.0f)/2),b.y+b.h/2+4);}font.getData().setScale(1.05f);}
     private String shortStatus(String s,int max){if(s==null)return "";return s.length()>max?s.substring(0,max-1)+"…":s;}
+    private float farmCell(){return Math.min(43f,344f/Math.max(game.farm().getWidth(),game.farm().getHeight()));}
+    private float farmStartX(){return (VW-game.farm().getWidth()*farmCell())/2f;}
+    private float farmStartY(){return 350f+(344f-game.farm().getHeight()*farmCell())/2f;}
     private void handleTouch(float x,float y){
         if(screen==Screen.EDITOR&&editorActive&&y>=252&&y<=682){placeEditorCursor(x,y);return;}
         for(int i=buttons.size()-1;i>=0;i--){UiButton b=buttons.get(i);if(b.contains(x,y)){onAction(b.action);return;}}
-        if(screen==Screen.FARM){float cell=43,startX=68,startY=350;int gx=(int)((x-startX)/cell),gy=game.farm().getHeight()-1-(int)((y-startY)/cell);if(gx>=0&&gy>=0&&gx<game.farm().getWidth()&&gy<game.farm().getHeight()&&x<startX+game.farm().getWidth()*cell&&y<startY+game.farm().getHeight()*cell){if(game.farm().moveToForUi(game.activeDroneId(),gx,gy)){selectedX=gx;selectedY=gy;save();}else status="Outro drone já ocupa este terreno.";}}
+        if(screen==Screen.FARM&&!programRunning){float cell=farmCell(),startX=farmStartX(),startY=farmStartY();int gx=(int)((x-startX)/cell),gy=game.farm().getHeight()-1-(int)((y-startY)/cell);if(gx>=0&&gy>=0&&gx<game.farm().getWidth()&&gy<game.farm().getHeight()&&x<startX+game.farm().getWidth()*cell&&y<startY+game.farm().getHeight()*cell){selectedX=gx;selectedY=gy;status="Terreno selecionado; mova o drone pelo programa.";}}
         else if(screen==Screen.EDITOR&&x>=28&&x<=452&&y>=252&&y<=682){placeEditorCursor(x,y);editorActive=true;Gdx.input.setOnscreenKeyboardVisible(true);}
         else if(screen==Screen.MINE){float cell=43,startX=70,startY=350;int gx=(int)((x-startX)/cell),gy=game.mine().height()-1-(int)((y-startY)/cell);if(gx>=0&&gy>=0&&gx<game.mine().width()&&gy<game.mine().height()&&x<startX+game.mine().width()*cell&&y<startY+game.mine().height()*cell){game.mine().moveToForUi(gx,gy);save();}}
     }
     private void onAction(String a){
+        if(programRunning&&!a.equals("STOP"))return;
         if(!a.equals("TOGGLE_AUDIO"))playSound("button");
         switch(a){
             case "TOGGLE_AUDIO"->{toggleAudio();}
@@ -235,7 +285,9 @@ public final class NexoRuralGame extends ApplicationAdapter {
             case "DOCS"->{screen=Screen.DOCS;}
             case "STATS"->{screen=Screen.STATS;}
             case "SAVE"->{save();status="Jogo salvo com sucesso.";}
-            case "INVENTORY"->screen=Screen.INVENTORY;case "MINE"->screen=Screen.MINE;case "TECH"->screen=Screen.TECH;case "LESSON"->screen=Screen.LESSON;
+            case "INVENTORY"->screen=Screen.INVENTORY;case "MINE"->screen=Screen.MINE;case "TECH"->{farmResearchTab=false;screen=Screen.TECH;}
+            case "TECH_LANG"->{farmResearchTab=false;}
+            case "TECH_FARM"->{farmResearchTab=true;}case "LESSON"->screen=Screen.LESSON;
             case "TILL"->{game.farm().moveToForUi(game.activeDroneId(),selectedX,selectedY);status=game.farm().till(game.activeDroneId())?"Solo preparado.":"Este terreno já está preparado.";save();}
             case "PLANT"->{game.farm().moveToForUi(game.activeDroneId(),selectedX,selectedY);status=game.farm().plant(game.activeDroneId(),selectedCrop)?"Semente plantada.":"Verifique o solo, as sementes e os desbloqueios.";save();}
             case "WATER"->{game.farm().moveToForUi(game.activeDroneId(),selectedX,selectedY);status=game.farm().water(game.activeDroneId())?"Plantação irrigada.":"Não foi possível irrigar este terreno.";save();}
@@ -243,7 +295,25 @@ public final class NexoRuralGame extends ApplicationAdapter {
             case "DAY"->{game.advanceDay();status="Novo ciclo concluído. As plantas irrigadas cresceram.";save();}
             case "CROP"->{CropType[] options=game.farm().unlockedCrops().toArray(new CropType[0]);if(options.length>0){int idx=0;for(int i=0;i<options.length;i++)if(options[i]==selectedCrop)idx=i;selectedCrop=options[(idx+1)%options.length];status="Cultura selecionada: "+selectedCrop.name();}}
             case "NEXT_DRONE"->{if(game.fleet().size()<2){status="Pesquise a Oficina de automação para construir drones adicionais.";}else{int id=game.selectNextDrone();selectedX=game.farm().getX(id);selectedY=game.farm().getY(id);status="Agora controlando o Drone "+String.format("%02d",id)+".";save();}}
-            case "RUN"->{ProgramResult r=game.runProgram();selectedX=game.farm().getX(game.activeDroneId());selectedY=game.farm().getY(game.activeDroneId());status=r.success()?"Programa executado com sucesso.":"Erro de programação.";console=describe(r);save();}
+            case "RUN"->{
+                if(programRunning)break;
+                programRunning=true;executionCancelled=new AtomicBoolean(false);screen=Screen.FARM;status="Drone iniciando a rotina...";
+                Thread runner=new Thread(()->{
+                    try{
+                        ProgramResult r=game.runProgram(game.program(),false,120,executionCancelled);
+                        Gdx.app.postRunnable(()->{
+                            programRunning=false;
+                            selectedX=game.farm().getX(game.activeDroneId());selectedY=game.farm().getY(game.activeDroneId());
+                            status=r.success()?(executionCancelled.get()?"Execução interrompida.":"Programa concluído."):"Erro de programação.";
+                            console=describe(r);save();
+                        });
+                    }catch(Throwable ex){
+                        Gdx.app.postRunnable(()->{programRunning=false;status="Falha na execução: "+shortStatus(ex.getMessage(),38);save();});
+                    }
+                },"NexoRural-ProgramRunner");
+                runner.setDaemon(true);runner.start();
+            }
+            case "STOP"->{executionCancelled.set(true);status="Cancelando execução...";}
             case "SIMULATE"->{ProgramResult r=game.simulate(game.program());status=r.success()?"Simulação concluída; fazenda real preservada.":"Simulação encontrou um erro.";console=describe(r);save();}
             case "LOAD_EXAMPLE"->{if(game.currentMission()!=null){game.setProgram(game.currentMission().example);editorCursor=game.program().length();markDirty();}}
             case "LOAD_MISSION"->{if(game.currentMission()!=null)game.setProgram(game.currentMission().example);editorCursor=game.program().length();screen=Screen.EDITOR;markDirty();}
@@ -255,7 +325,18 @@ public final class NexoRuralGame extends ApplicationAdapter {
             case "M_WEST"->{game.mine().move(Direction.WEST);save();}case "M_EAST"->{game.mine().move(Direction.EAST);save();}case "M_NORTH"->{game.mine().move(Direction.NORTH);save();}case "M_SOUTH"->{game.mine().move(Direction.SOUTH);save();}
             case "DIG"->{status=game.mine().dig()?"Minério coletado.":"Nada minerável aqui; broca insuficiente ou armazém cheio.";save();}
             case "DESCEND"->{status=game.techTree().isUnlocked(Technology.DEEP_MINING)&&game.mine().descend()?"Você desceu para uma camada mais profunda.":"Desbloqueie mineração profunda para descer.";save();}
-            default->{if(a.startsWith("TECH_")){Technology t=Technology.valueOf(a.substring(5));boolean unlocked=game.unlock(t);status=unlocked?"Tecnologia desbloqueada: "+t.title:"Requisitos, moedas ou nível insuficientes.";if(unlocked)playSound("unlock");save();}}
+            default->{
+                if(a.startsWith("FEATURE_")){
+                    ProgramFeature f=ProgramFeature.valueOf(a.substring(8));
+                    boolean unlocked=game.unlockFeature(f);
+                    status=unlocked?"Desbloqueado: "+f.title:"Reúna os recursos e desbloqueie os pré-requisitos.";
+                    if(unlocked)playSound("unlock");save();
+                }else if(a.startsWith("TECH_")){
+                    Technology t=Technology.valueOf(a.substring(5));boolean unlocked=game.unlock(t);
+                    status=unlocked?"Tecnologia desbloqueada: "+t.title:"Requisitos, moedas ou nível insuficientes.";
+                    if(unlocked)playSound("unlock");save();
+                }
+            }}
         }
     }
     private String describe(ProgramResult r){if(r.success())return r.log().isEmpty()?"Executado: "+r.instructions()+" instruções":"Executado: "+r.instructions()+" instruções · "+String.join(" / ",r.log());return (r.line()>0?"Linha "+r.line()+", coluna "+r.column()+": ":"")+r.error();}
@@ -266,7 +347,7 @@ public final class NexoRuralGame extends ApplicationAdapter {
     private void placeEditorCursor(float x,float y){String[] lines=game.program().split("\\R",-1);int start=Math.max(0,lines.length-18);int row=Math.max(start,Math.min(lines.length-1,start+(int)((622-y)/21)));int index=0;for(int i=0;i<row;i++)index+=lines[i].length()+1;int column=Math.max(0,Math.min(lines[row].length(),(int)((x-42)/8)));editorCursor=Math.min(game.program().length(),index+column);}
 
     private void save(){try{saves.save(game.toSave());dirty=false;autosaveTimer=0;}catch(RuntimeException ex){status="Não foi possível salvar: "+shortStatus(ex.getMessage(),36);}}
-    @Override public void pause(){save();if(music!=null)music.pause();}
+    @Override public void pause(){if(programRunning)executionCancelled.set(true);save();if(music!=null)music.pause();}
     @Override public void resume(){if(music!=null&&audioEnabled)music.play();}
     @Override public void dispose(){save();if(music!=null)music.dispose();for(Sound sound:sounds.values())sound.dispose();sounds.clear();for(Texture texture:sprites.values())texture.dispose();sprites.clear();if(batch!=null)batch.dispose();if(shapes!=null)shapes.dispose();if(font!=null)font.dispose();}
     private record UiButton(float x,float y,float w,float h,String label,String action){boolean contains(float px,float py){return px>=x&&px<=x+w&&py>=y&&py<=y+h;}}

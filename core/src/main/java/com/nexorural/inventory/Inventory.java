@@ -18,37 +18,37 @@ public final class Inventory {
         add(Resource.SEED_CARROT, 3);
     }
 
-    public int count(Resource resource) { return items.getOrDefault(resource, 0); }
+    public synchronized int count(Resource resource) { return items.getOrDefault(resource, 0); }
     public int getItemCount(String itemName) {
         try { return count(Resource.valueOf(itemName.trim().toUpperCase())); }
         catch (RuntimeException ex) { throw new IllegalArgumentException("Item desconhecido: " + itemName); }
     }
-    public int usedSlots() { return items.values().stream().mapToInt(Integer::intValue).sum(); }
+    public synchronized int usedSlots() { return items.values().stream().mapToInt(Integer::intValue).sum(); }
     public int capacity() { return capacity; }
-    public int coins() { return coins; }
+    public synchronized int coins() { return coins; }
 
-    public boolean add(Resource resource, int amount) {
+    public synchronized boolean add(Resource resource, int amount) {
         if (resource == null || amount < 0 || usedSlots() + amount > capacity) return false;
         if (amount == 0) return true;
         items.merge(resource, amount, Integer::sum);
         return true;
     }
-    public boolean remove(Resource resource, int amount) {
+    public synchronized boolean remove(Resource resource, int amount) {
         if (resource == null || amount < 0 || count(resource) < amount) return false;
         int left = count(resource) - amount;
         if (left == 0) items.remove(resource); else items.put(resource, left);
         return true;
     }
-    public boolean spend(int amount) {
+    public synchronized boolean spend(int amount) {
         if (amount < 0 || coins < amount) return false;
         coins -= amount; return true;
     }
-    public void earn(int amount) {
+    public synchronized void earn(int amount) {
         if (amount < 0) throw new IllegalArgumentException("Valor inválido");
         coins = Math.addExact(coins, amount);
     }
-    public Map<Resource, Integer> snapshot() { return Collections.unmodifiableMap(new EnumMap<>(items)); }
-    public void restore(Map<Resource, Integer> restored, int restoredCoins) {
+    public synchronized Map<Resource, Integer> snapshot() { return Collections.unmodifiableMap(new EnumMap<>(items)); }
+    public synchronized void restore(Map<Resource, Integer> restored, int restoredCoins) {
         if (restoredCoins < 0) throw new IllegalArgumentException("Save inválido: moedas");
         items.clear();
         if (restored != null) for (Map.Entry<Resource,Integer> e : restored.entrySet()) {

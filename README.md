@@ -4,14 +4,14 @@
 
 O projeto possui clientes Android e Desktop. A lógica de jogo e o interpretador são Java puro no módulo `core`; libGDX é usado para renderização, áudio, entrada e ciclo de vida.
 
-> **Estado desta entrega:** versão de desenvolvimento (0.3.1). Os caminhos principais — fazenda, editor, interpretador, seis aulas, inventário/comércio, mineração, pesquisa, múltiplos drones, simulação e save local — estão implementados. Ainda não é uma versão comercial final: a linguagem interna é um subconjunto didático de Java e algumas funções avançadas de automação/depuração ainda são incrementais.
+> **Estado desta entrega:** versão de desenvolvimento (0.4.0). Os caminhos principais — fazenda, editor, interpretador, seis aulas, inventário/comércio, mineração, pesquisa, múltiplos drones, simulação e save local — estão implementados. Ainda não é uma versão comercial final: a linguagem interna é um subconjunto didático de Java e algumas funções avançadas de automação/depuração ainda são incrementais.
 
 ## Como jogar
 
-- **Fazenda:** toque em um terreno para mover o drone ativo e use Preparar, Plantar, Irrigar e Colher.
+- **Fazenda:** o drone é controlado por código. Toque em um terreno para inspecioná-lo; a colheita de grama produz feno e regenera após ciclos.
 - **Avançar dia:** cada ciclo faz as plantações irrigadas crescerem uma etapa.
-- **Código:** abra o editor, toque no painel escuro e digite. O teclado do dispositivo aparece no Android. Enter cria uma nova linha com indentação automática.
-- **Executar:** roda o programa no mundo real. **Simular:** roda uma cópia isolada da fazenda e não altera os recursos/terrenos reais.
+- **Código:** abra o editor, toque no painel escuro e digite. O teclado do dispositivo aparece no Android. A linguagem começa limitada; variáveis, operadores, laços, condições, sensores, plantio e funções são liberados com feno, madeira e pré-requisitos. Enter cria uma nova linha com indentação automática.
+- **Executar:** acompanha o drone no campo, com atraso entre ações e botão para interromper. **Simular:** roda uma cópia isolada da fazenda e não altera os recursos/terrenos reais.
 - **Aulas:** conclua as seis missões usando os conceitos de Java apresentados.
 - **Pesquisa:** compre tecnologias com moedas para liberar novas culturas, brocas e drones.
 - **Mina:** selecione depósitos, mova o drone, minere e desça quando a tecnologia permitir.

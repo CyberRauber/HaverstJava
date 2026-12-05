@@ -11,6 +11,7 @@ import com.nexorural.mining.MineWorld;
 import com.nexorural.progression.LearningMission;
 import com.nexorural.progression.GameStatistics;
 import com.nexorural.progression.Progression;
+import com.nexorural.progression.ProgramFeature;
 import com.nexorural.save.GameSave;
 import com.nexorural.technology.TechTree;
 import com.nexorural.technology.Technology;
@@ -35,22 +36,29 @@ public final class GameSession {
     private String program;
     private ProgramResult lastResult;
     private boolean simulationMode;
+    private final EnumSet<ProgramFeature> unlockedFeatures=EnumSet.of(ProgramFeature.HARVEST,ProgramFeature.MOVEMENT);
 
     public GameSession(){reset();}
     public void reset(){
         inventory=new Inventory();farm=new FarmWorld(8,8,inventory);mine=new MineWorld(8,8,5,inventory);shop=new Shop(inventory);
         fleet=new DroneFleet();progression=new Progression();techTree=new TechTree();
-        program="// Missão 1: sequência de instruções\npublic class Main {\n    public static void main(String[] args) {\n        drone.till();\n        drone.plant(WHEAT);\n        drone.water();\n    }\n}";
+        unlockedFeatures.clear();unlockedFeatures.add(ProgramFeature.HARVEST);unlockedFeatures.add(ProgramFeature.MOVEMENT);
+        program="// Colha uma fileira de grama para obter feno\n"+
+            "drone.harvest();\ndrone.move(EAST);\ndrone.harvest();\ndrone.move(EAST);\n"+
+            "drone.harvest();\ndrone.move(EAST);\ndrone.harvest();\ndrone.move(EAST);\n"+
+            "drone.harvest();\ndrone.move(EAST);\ndrone.harvest();\ndrone.move(EAST);\n"+
+            "drone.harvest();\ndrone.move(EAST);\ndrone.harvest();";
         fleet.active().program=program;statistics=new GameStatistics();lastResult=null;simulationMode=false;
     }
     public ProgramResult runProgram(){return runProgram(program,false);}
-    public ProgramResult runProgram(String source,boolean simulation){
+    public ProgramResult runProgram(String source,boolean simulation){return runProgram(source,simulation,0,new AtomicBoolean(false));}
+    public ProgramResult runProgram(String source,boolean simulation,long stepDelayMs,AtomicBoolean cancelled){
         program=source==null?"":source;
         if(fleet.active()!=null)fleet.active().program=program;
         int cropsBefore=sumCrops(),woodBefore=inventory.count(Resource.WOOD),mineralsBefore=sumMinerals(),coinsBefore=inventory.coins();
         FarmWorld targetFarm=farm;MineWorld targetMine=mine;Inventory targetInventory=inventory;Shop targetShop=shop;DroneFleet targetFleet=fleet;
         if(simulation){targetInventory=copyInventory(inventory);targetFarm=farm.copy(targetInventory);targetMine=mine.copy(targetInventory);targetShop=new Shop(targetInventory);targetFleet=copyFleet(fleet);}
-        ProgramResult result=new DroneProgram().run(program,targetFarm,targetMine,targetInventory,targetShop,targetFleet,new AtomicBoolean(false));
+        ProgramResult result=new DroneProgram(20_000,stepDelayMs>0&&!simulation?30_000:250).run(program,targetFarm,targetMine,targetInventory,targetShop,targetFleet,unlockedFeatures,simulation?0:stepDelayMs,cancelled);
         if(!simulation){if(fleet.active()!=null)fleet.active().status=result.success()?"Concluído":"Erro: "+result.error();statistics.recordProgram(result.instructions());statistics.recordCrops(Math.max(0,sumCrops()-cropsBefore));statistics.recordWood(Math.max(0,inventory.count(Resource.WOOD)-woodBefore));statistics.recordMinerals(Math.max(0,sumMinerals()-mineralsBefore));if(inventory.coins()>coinsBefore)statistics.recordSale();}
         lastResult=result;simulationMode=simulation;
         if(result.success()&&!simulation)checkMission(program);
@@ -59,7 +67,7 @@ public final class GameSession {
     private void checkMission(String source){
         LearningMission mission=progression.currentMission();if(mission==null)return;
         String s=source.replaceAll("(?s)/\\*.*?\\*/","").replaceAll("//.*","").toLowerCase();boolean qualifies=switch(mission){
-            case COMMANDS -> s.contains("drone.till(")&&s.contains("drone.plant(")&&s.contains("drone.water(");
+            case COMMANDS -> s.contains("drone.harvest(");
             case VARIABLES -> (s.contains("int ")||s.contains("double ")||s.contains("boolean ")||s.contains("string "))&&(s.contains("="));
             case CONDITIONS -> (s.contains("if (")||s.contains("if("))&&s.contains("drone.canharvest(");
             case LOOPS -> s.contains("while (")||s.contains("while(")||s.contains("for (")||s.contains("for(");
@@ -83,6 +91,10 @@ public final class GameSession {
         if(technology==Technology.AUTOMATION_BAY){fleet.setMaxDrones(4);DroneFleet.Drone drone=fleet.spawn();if(drone!=null)farm.spawnDrone();}
         return true;
     }
+    public boolean isFeatureUnlocked(ProgramFeature feature){return unlockedFeatures.contains(feature);}
+    public boolean canUnlockFeature(ProgramFeature feature){return feature!=null&&!unlockedFeatures.contains(feature)&&feature.isAvailable(unlockedFeatures)&&(feature.cost==0||inventory.count(feature.resource)>=feature.cost);}
+    public boolean unlockFeature(ProgramFeature feature){if(!canUnlockFeature(feature))return false;if(feature.cost>0&&!inventory.remove(feature.resource,feature.cost))return false;unlockedFeatures.add(feature);return true;}
+    public Set<ProgramFeature> unlockedFeatures(){return Set.copyOf(unlockedFeatures);}
     public boolean buy(Resource resource,int amount){return shop.buy(resource,amount);}
     public boolean sell(Resource resource){boolean sold=shop.trade(resource);if(sold)statistics.recordSale();return sold;}
     /** Harvest using the currently selected drone and update real-action statistics. */
@@ -96,9 +108,10 @@ public final class GameSession {
     public GameSave toSave(){
         GameSave s=new GameSave();s.coins=inventory.coins();s.inventoryCapacity=inventory.capacity();
         Map<Resource,Integer> items=inventory.snapshot();s.itemNames=new String[items.size()];s.itemCounts=new int[items.size()];int i=0;for(Map.Entry<Resource,Integer>e:items.entrySet()){s.itemNames[i]=e.getKey().name();s.itemCounts[i]=e.getValue();i++;}
+        s.version=6;s.unlockedFeatures=unlockedFeatures.stream().map(Enum::name).toArray(String[]::new);
         s.width=farm.getWidth();s.height=farm.getHeight();s.droneX=farm.getX();s.droneY=farm.getY();s.direction=farm.getDirection().name();s.ticks=farm.getTicks();
-        s.harvestedNodes=farm.harvestedNodesCopy();s.tilled=new boolean[s.height][s.width];s.watered=new boolean[s.height][s.width];s.crops=new String[s.height][s.width];s.growth=new int[s.height][s.width];
-        for(int y=0;y<s.height;y++)for(int x=0;x<s.width;x++){Tile t=farm.tileAt(x,y);s.tilled[y][x]=t.isTilled();s.watered[y][x]=t.isWatered();s.crops[y][x]=t.getCrop()==null?"":t.getCrop().name();s.growth[y][x]=t.getGrowth();}
+        s.harvestedNodes=farm.harvestedNodesCopy();s.tilled=new boolean[s.height][s.width];s.watered=new boolean[s.height][s.width];s.crops=new String[s.height][s.width];s.growth=new int[s.height][s.width];s.grassReady=new boolean[s.height][s.width];s.grassRecovery=new int[s.height][s.width];
+        for(int y=0;y<s.height;y++)for(int x=0;x<s.width;x++){Tile t=farm.tileAt(x,y);s.tilled[y][x]=t.isTilled();s.watered[y][x]=t.isWatered();s.crops[y][x]=t.getCrop()==null?"":t.getCrop().name();s.growth[y][x]=t.getGrowth();s.grassReady[y][x]=t.isGrassReady();s.grassRecovery[y][x]=t.getGrassRecovery();}
         s.unlockedCrops=farm.unlockedCrops().stream().map(Enum::name).toArray(String[]::new);
         s.unlockedTech=techTree.snapshot().stream().map(Enum::name).toArray(String[]::new);
         s.completedMissions=progression.completed().stream().map(Enum::name).toArray(String[]::new);s.xp=progression.xp();s.program=program;
@@ -111,14 +124,14 @@ public final class GameSession {
         return s;
     }
     public void restore(GameSave s){
-        if(s==null||s.version<1||s.version>5)throw new IllegalArgumentException("Save não suportado");
+        if(s==null||s.version<1||s.version>6)throw new IllegalArgumentException("Save não suportado");
         if(s.version==1){if(s.coins>30)inventory.earn(s.coins-30);else if(s.coins<30)inventory.spend(30-s.coins);if(s.program!=null)program=s.program;if(fleet.active()!=null)fleet.active().program=program;return;}
         if(s.width<2||s.height<2||s.width>32||s.height>32)throw new IllegalArgumentException("Dimensões salvas inválidas");
         Inventory newInventory=new Inventory(Math.max(10,s.inventoryCapacity),0);EnumSet<Resource>seen=EnumSet.noneOf(Resource.class);java.util.EnumMap<Resource,Integer> restored=new java.util.EnumMap<>(Resource.class);
         if(s.itemNames!=null&&s.itemCounts!=null){if(s.itemNames.length!=s.itemCounts.length)throw new IllegalArgumentException("Inventário salvo inválido");for(int i=0;i<s.itemNames.length;i++){Resource r=Resource.valueOf(s.itemNames[i]);if(!seen.add(r)||s.itemCounts[i]<0)throw new IllegalArgumentException("Item salvo inválido");restored.put(r,s.itemCounts[i]);}}
         newInventory.restore(restored,Math.max(0,s.coins));FarmWorld newFarm=new FarmWorld(s.width,s.height,newInventory);
         validateGrid(s.tilled,s.height,s.width);validateGrid(s.watered,s.height,s.width);validateGrid(s.crops,s.height,s.width);validateGrid(s.growth,s.height,s.width);
-        for(int y=0;y<s.height;y++)for(int x=0;x<s.width;x++){CropType crop=(s.crops[y][x]==null||s.crops[y][x].isEmpty())?null:CropType.valueOf(s.crops[y][x]);newFarm.tileAt(x,y).restore(s.tilled[y][x],s.watered[y][x],crop,s.growth[y][x]);}
+        for(int y=0;y<s.height;y++)for(int x=0;x<s.width;x++){CropType crop=(s.crops[y][x]==null||s.crops[y][x].isEmpty())?null:CropType.valueOf(s.crops[y][x]);newFarm.tileAt(x,y).restore(s.tilled[y][x],s.watered[y][x],crop,s.growth[y][x]);if(s.version>=6&&s.grassReady!=null&&s.grassRecovery!=null)newFarm.tileAt(x,y).restoreGrassState(s.grassReady[y][x],s.grassRecovery[y][x]);}
         if(s.version>=4&&s.harvestedNodes!=null)newFarm.restoreHarvestedNodes(s.harvestedNodes);
         EnumSet<CropType>unlocked=EnumSet.of(CropType.WHEAT);if(s.unlockedCrops!=null)for(String n:s.unlockedCrops)unlocked.add(CropType.valueOf(n));newFarm.restoreUnlockedCrops(unlocked);
         newFarm.restorePosition(s.droneX,s.droneY,Direction.valueOf(s.direction),Math.max(0,s.ticks));
@@ -130,6 +143,10 @@ public final class GameSession {
         if(newFleet.size()!=newFarm.getDroneCount())throw new IllegalArgumentException("Save possui quantidade incompatível de drones");
         if(s.version>=3&&!newFleet.select(s.activeDroneId))throw new IllegalArgumentException("Drone ativo no save não existe");
         inventory=newInventory;farm=newFarm;mine=newMine;shop=new Shop(inventory);techTree=newTech;progression=newProgress;fleet=newFleet;
+        unlockedFeatures.clear();
+        if(s.version<6||s.unlockedFeatures==null) unlockedFeatures.addAll(EnumSet.allOf(ProgramFeature.class));
+        else for(String name:s.unlockedFeatures) unlockedFeatures.add(ProgramFeature.valueOf(name));
+        unlockedFeatures.add(ProgramFeature.HARVEST);unlockedFeatures.add(ProgramFeature.MOVEMENT);
         statistics=new GameStatistics();if(s.version>=5)statistics.restore(s.programsExecuted,s.instructionsExecuted,s.daysAdvanced,s.cropsHarvested,s.woodCollected,s.mineralsMined,s.itemsSold);
         program=s.program==null?"":s.program;if(fleet.active()!=null)fleet.active().program=program;lastResult=null;
     }

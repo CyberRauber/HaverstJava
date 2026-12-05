@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## 0.4.0 — Progressão por recursos e automação mobile
+
+- Colheita de grama produz feno e a grama regenera após dois ciclos.
+- Movimento básico e colheita são as ações iniciais; variáveis, operadores, laços, condições, sensores, preparação, plantio, irrigação, funções e mineração são desbloqueados gradualmente com recursos e pré-requisitos.
+- Desbloqueios da linguagem e estado da grama são persistidos no save versão 6; saves antigos continuam carregáveis.
+- Execução visual do programa com intervalo entre comandos, cancelamento e limite de tempo apropriado para acompanhar o drone.
+- Toque no campo seleciona/inspeciona o terreno em vez de teletransportar o drone.
+- Interface da fazenda e pesquisa reorganizadas para separar linguagem e tecnologias da fazenda.
+- Viewport móvel ajustado para aproveitar melhor telas altas.
+- APK Android atualizado para 0.4.0 (versionCode 6).
+
 ## 0.3.1 — Correções de núcleo e compilação na nuvem
 
 - Corrigidas referências ausentes de estatísticas e somatórios de recursos que impediam a compilação do núcleo.
@@ -9,7 +20,6 @@
 - Adicionado workflow GitHub Actions para executar os testes, compilar os módulos desktop/Android e publicar o APK debug como artifact.
 - Adicionado guia de build e instalação usando apenas Android/Termux.
 - Atualizada a versão Android para 0.3.1 (versionCode 4).
-
 
 ## 0.3.0 — Jogo educativo jogável
 
@@ -29,4 +39,4 @@
 - Sem execução concorrente de drones/scheduler global; o jogador escolhe e executa cada drone.
 - Depuração passo a passo, breakpoint, histórico extenso e sugestões contextuais ainda não implementados.
 - A linguagem é um subconjunto didático de Java, não o compilador Java completo.
-- Não foi possível compilar APK ou testar em dispositivo físico no ambiente desta entrega.
+- O APK compila em GitHub Actions, mas a execução final ainda precisa ser validada no dispositivo Android físico.

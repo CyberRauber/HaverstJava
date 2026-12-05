@@ -43,7 +43,7 @@ class DroneProgramTest {
         Inventory inventory=new Inventory();FarmWorld world=new FarmWorld(8,8,inventory);
         world.moveToForUi(2,2);ProgramResult tree=new DroneProgram().run("if (drone.canChop()) { drone.chop(); }",world);
         assertTrue(tree.success(),tree.error());assertEquals(3,inventory.count(com.nexorural.inventory.Resource.WOOD));assertEquals("NONE",world.nodeAtDrone(1)==null?"NONE":world.nodeAtDrone(1).name());
-        world.moveToForUi(5,1);ProgramResult shrub=new DroneProgram().run("if (drone.canGather()) { drone.gather(); }",world);
+        world.moveToForUi(5,3);ProgramResult shrub=new DroneProgram().run("if (drone.canGather()) { drone.gather(); }",world);
         assertTrue(shrub.success(),shrub.error());assertEquals(4,inventory.count(com.nexorural.inventory.Resource.WOOD));
     }
 

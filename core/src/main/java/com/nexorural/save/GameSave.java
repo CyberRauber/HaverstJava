@@ -2,7 +2,7 @@ package com.nexorural.save;
 
 /** Plain versioned save DTO. Only game-owned data is serialized. */
 public final class GameSave {
-    public int version=5;
+    public int version=6;
     public int coins=30;
     public int inventoryCapacity=60;
     public String[] itemNames=new String[0];
@@ -16,8 +16,11 @@ public final class GameSave {
     public boolean[][] watered=new boolean[0][0];
     public String[][] crops=new String[0][0];
     public int[][] growth=new int[0][0];
+    public boolean[][] grassReady=new boolean[0][0];
+    public int[][] grassRecovery=new int[0][0];
     public String[] unlockedCrops=new String[]{"WHEAT","CARROT"};
     public String[] unlockedTech=new String[0];
+    public String[] unlockedFeatures=new String[]{"HARVEST"};
     public String[] completedMissions=new String[0];
     public int xp;
     public String program="// Comece automatizando o primeiro canteiro\ndrone.till();\ndrone.plant(WHEAT);\ndrone.water();";

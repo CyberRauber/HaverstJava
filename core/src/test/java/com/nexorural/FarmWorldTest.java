@@ -3,6 +3,11 @@ import com.nexorural.farm.CropType;import com.nexorural.inventory.Inventory;impo
 class FarmWorldTest {
  @Test void movementCannotLeaveMap(){FarmWorld w=new FarmWorld(2,2,new Inventory());assertFalse(w.move(Direction.NORTH));assertEquals(0,w.getY());assertTrue(w.move(Direction.EAST));assertEquals(1,w.getX());}
  @Test void cropNeedsPreparedSoilSeedsAndWater(){Inventory i=new Inventory();FarmWorld w=new FarmWorld(2,2,i);assertFalse(w.plant(CropType.WHEAT));assertTrue(w.till());assertTrue(w.plant(CropType.WHEAT));assertTrue(w.water());w.advanceTick();assertEquals(1,w.tileAt(0,0).getGrowth());assertFalse(w.canHarvest());w.water();w.advanceTick();w.water();w.advanceTick();assertTrue(w.canHarvest());assertTrue(w.harvest());assertEquals(1,i.count(CropType.WHEAT.harvest));}
+ @Test void grassProducesHayAndRegrowsAfterTwoDays(){
+  Inventory i=new Inventory();FarmWorld w=new FarmWorld(2,2,i);
+  assertTrue(w.harvest());assertEquals(1,i.count(Resource.HAY));assertFalse(w.harvest());
+  w.advanceTick();assertFalse(w.harvest());w.advanceTick();assertTrue(w.harvest());assertEquals(2,i.count(Resource.HAY));
+ }
  @Test void cropsStayLockedUntilResearch(){Inventory i=new Inventory();FarmWorld w=new FarmWorld(2,2,i);w.till();assertTrue(i.add(Resource.SEED_PUMPKIN,1));assertFalse(w.plant(CropType.PUMPKIN));assertEquals(1,i.count(Resource.SEED_PUMPKIN));w.unlockCrop(CropType.PUMPKIN);assertTrue(w.plant(CropType.PUMPKIN));assertEquals(0,i.count(Resource.SEED_PUMPKIN));}
 }
 

@@ -25,5 +25,5 @@ public final class SaveService {
         if(backup.exists())try{return read(backup);}catch(RuntimeException ignored){}
         return null;
     }
-    private GameSave read(FileHandle file){GameSave data=json.fromJson(GameSave.class,file);if(data==null)throw new IllegalStateException("Save vazio");if(data.version<1||data.version>5)throw new IllegalStateException("Versão de save não suportada");return data;}
+    private GameSave read(FileHandle file){GameSave data=json.fromJson(GameSave.class,file);if(data==null)throw new IllegalStateException("Save vazio");if(data.version<1||data.version>6)throw new IllegalStateException("Versão de save não suportada");return data;}
 }

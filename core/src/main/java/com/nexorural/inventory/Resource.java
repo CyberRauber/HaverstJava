@@ -2,7 +2,7 @@ package com.nexorural.inventory;
 
 /** Items understood by farming, mining, commerce and the in-game Java API. */
 public enum Resource {
-    WHEAT, CARROT, PUMPKIN, SUNFLOWER, CACTUS, MUSHROOM,
+    HAY, WHEAT, CARROT, PUMPKIN, SUNFLOWER, CACTUS, MUSHROOM,
     SEED_WHEAT, SEED_CARROT, SEED_PUMPKIN, SEED_SUNFLOWER, SEED_CACTUS, SEED_MUSHROOM,
     WOOD, STONE, COPPER, IRON, CRYSTAL;
 

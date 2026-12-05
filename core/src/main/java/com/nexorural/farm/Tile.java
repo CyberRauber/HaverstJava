@@ -1,10 +1,23 @@
 package com.nexorural.farm;
 
 public final class Tile {
-    private boolean tilled;
-    private boolean watered;
-    private CropType crop;
-    private int growth;
+    private volatile boolean tilled;
+    private volatile boolean watered;
+    private volatile CropType crop;
+    private volatile int growth;
+    private volatile boolean grassReady = true;
+    private volatile int grassRecovery;
+
+    public boolean isGrassReady() { return grassReady; }
+    public int getGrassRecovery() { return grassRecovery; }
+    public boolean harvestGrass() {
+        if (tilled || crop != null || !grassReady) return false;
+        grassReady=false; grassRecovery=0; return true;
+    }
+    public void restoreGrassState(boolean ready, int recovery) {
+        if (recovery < 0 || recovery > 1 || (ready && recovery != 0)) throw new IllegalArgumentException("Estado da grama inválido");
+        grassReady=ready; grassRecovery=recovery;
+    }
 
     public boolean isTilled() { return tilled; }
     public boolean isWatered() { return watered; }
@@ -19,7 +32,13 @@ public final class Tile {
         if (!canHarvest()) return null;
         CropType result = crop; crop = null; growth = 0; watered = false; return result;
     }
-    public void tick() { if (crop != null && watered && !canHarvest()) { growth++; watered = false; } }
+    public void tick() {
+        if (crop != null && watered && !canHarvest()) { growth++; watered = false; }
+        else if (crop == null && !tilled && !grassReady) {
+            grassRecovery++;
+            if (grassRecovery >= 2) { grassReady=true; grassRecovery=0; }
+        }
+    }
     public void restore(boolean soil, boolean wet, CropType cropType, int growthStage) {
         if (growthStage < 0 || (cropType == null && growthStage != 0) || (cropType != null && growthStage > cropType.growthTicks))
             throw new IllegalArgumentException("Estado de terreno inválido");

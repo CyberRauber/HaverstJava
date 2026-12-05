@@ -19,10 +19,10 @@ public final class RuntimeContext {
     Ast.Environment environment=new Ast.Environment(null);
     private Map<String,Ast.Function> functions=Map.of();
     private final FarmWorld world;private final MineWorld mine;private final Inventory inventory;private final Shop shop;private final DroneFleet fleet;
-    private final List<String> log=new ArrayList<>();private final int limit;private final long deadline;private final AtomicBoolean cancelled;
+    private final List<String> log=new ArrayList<>();private final int limit;private final long deadline;private final AtomicBoolean cancelled;private final long stepDelayMs;
     private int instructions,callDepth;
-    public RuntimeContext(FarmWorld world,MineWorld mine,Inventory inventory,Shop shop,DroneFleet fleet,int limit,long timeLimitMs,AtomicBoolean cancelled){
-        this.world=world;this.mine=mine;this.inventory=inventory;this.shop=shop;this.fleet=fleet;this.limit=limit;this.deadline=System.nanoTime()+timeLimitMs*1_000_000L;this.cancelled=cancelled==null?new AtomicBoolean(false):cancelled;
+    public RuntimeContext(FarmWorld world,MineWorld mine,Inventory inventory,Shop shop,DroneFleet fleet,int limit,long timeLimitMs,AtomicBoolean cancelled,long stepDelayMs){
+        this.world=world;this.mine=mine;this.inventory=inventory;this.shop=shop;this.fleet=fleet;this.limit=limit;this.deadline=System.nanoTime()+timeLimitMs*1_000_000L;this.cancelled=cancelled==null?new AtomicBoolean(false):cancelled;this.stepDelayMs=Math.max(0,stepDelayMs);
     }
     void setFunctions(Map<String,Ast.Function> f){functions=new HashMap<>(f);}
     Ast.Function function(String name){return functions.get(name);}
@@ -36,7 +36,7 @@ public final class RuntimeContext {
         finally{environment=previous;callDepth--;}
     }
     Object callApi(String receiver,String method,List<Object> args,int line,int column){
-        try{return switch(receiver){
+        try{Object result=switch(receiver){
             case "drone" -> drone(method,args);
             case "inventory" -> {requireCount(method,args,1,line);yield inventory.getItemCount(asName(args.get(0)));}
             case "shop" -> shop(method,args,line);
@@ -44,7 +44,13 @@ public final class RuntimeContext {
             case "game" -> {requireCount(method,args,0,line);if(!method.equals("getTickCount"))throw new IllegalArgumentException("API game."+method+" não existe");yield (double)world.getTicks();}
             case "console" -> console(method,args);
             default -> throw new IllegalArgumentException("API não autorizada: "+receiver+"."+method);
-        };}catch(IllegalArgumentException ex){throw error(ex.getMessage(),line,column);}catch(ArithmeticException ex){throw error("Cálculo fora do limite",line,column);}
+        };
+        if(stepDelayMs>0 && receiver.equals("drone")) {
+            try { Thread.sleep(stepDelayMs); }
+            catch(InterruptedException ex) { Thread.currentThread().interrupt(); throw error("Execução interrompida",line,column); }
+        }
+        return result;
+        }catch(IllegalArgumentException ex){throw error(ex.getMessage(),line,column);}catch(ArithmeticException ex){throw error("Cálculo fora do limite",line,column);}
     }
     private Object drone(String method,List<Object>a){switch(method){
         case "move":need(a,1);try{return world.move(fleet.activeId(),Direction.valueOf(asName(a.get(0))));}catch(RuntimeException e){throw new IllegalArgumentException("Direção inválida");}
