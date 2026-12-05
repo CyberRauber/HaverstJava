@@ -176,7 +176,7 @@ public final class NexoRuralGame extends ApplicationAdapter {
             for(ProgramFeature f:ProgramFeature.values()){
                 if(f==ProgramFeature.HARVEST)continue;
                 boolean unlocked=game.isFeatureUnlocked(f),available=game.canUnlockFeature(f);
-                String label=(unlocked?"✓ ":available?"◆ ":"🔒 ")+f.title+" · "+f.costLabel();
+                String label=(unlocked?"[OK] ":available?"[LIBERAR] ":"[BLOQ] ")+f.title+" · "+f.costLabel();
                 button(26,610-i*47,428,40,label,"FEATURE_"+f.name());i++;
             }
         }else{
@@ -329,14 +329,14 @@ public final class NexoRuralGame extends ApplicationAdapter {
                 if(a.startsWith("FEATURE_")){
                     ProgramFeature f=ProgramFeature.valueOf(a.substring(8));
                     boolean unlocked=game.unlockFeature(f);
-                    status=unlocked?"Desbloqueado: "+f.title:"Reúna os recursos e desbloqueie os pré-requisitos.";
+                    status=game.isFeatureUnlocked(f)?"Já desbloqueado: "+f.title:unlocked?"Desbloqueado: "+f.title:"Reúna os recursos e desbloqueie os pré-requisitos.";
                     if(unlocked)playSound("unlock");save();
                 }else if(a.startsWith("TECH_")){
                     Technology t=Technology.valueOf(a.substring(5));boolean unlocked=game.unlock(t);
                     status=unlocked?"Tecnologia desbloqueada: "+t.title:"Requisitos, moedas ou nível insuficientes.";
                     if(unlocked)playSound("unlock");save();
                 }
-            }}
+            }
         }
     }
     private String describe(ProgramResult r){if(r.success())return r.log().isEmpty()?"Executado: "+r.instructions()+" instruções":"Executado: "+r.instructions()+" instruções · "+String.join(" / ",r.log());return (r.line()>0?"Linha "+r.line()+", coluna "+r.column()+": ":"")+r.error();}
