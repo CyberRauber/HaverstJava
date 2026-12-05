@@ -31,14 +31,14 @@ class GameSessionTest {
         assertTrue(game.unlockFeature(ProgramFeature.VARIABLES));
         assertTrue(game.unlockFeature(ProgramFeature.OPERATORS));
         assertTrue(game.unlockFeature(ProgramFeature.LOOPS));
-        assertTrue(game.runProgram("for (int i=0; i<2; i=i+1) { drone.move(WEST); }").success());
+        assertTrue(game.runProgram("for (int i=0; i<2; i=i+1) { drone.move(WEST); }",false).success());
         var save=game.toSave();GameSession restored=new GameSession();restored.restore(save);
         assertTrue(restored.isFeatureUnlocked(ProgramFeature.LOOPS));
         assertEquals(game.inventory().count(Resource.HAY),restored.inventory().count(Resource.HAY));
     }
     @Test void firstJavaMissionRewardsAndProgresses(){GameSession game=new GameSession();assertEquals(LearningMission.COMMANDS,game.currentMission());assertTrue(game.runProgram().success());assertEquals(8,game.inventory().count(Resource.HAY));assertEquals(LearningMission.VARIABLES,game.currentMission());assertTrue(game.inventory().coins()>30);}
     @Test void allLessonsCanBeCompletedWithTheirExamples(){GameSession game=new GameSession();unlockAllFeatures(game);for(int i=0;i<6;i++){LearningMission mission=game.currentMission();assertNotNull(mission);assertTrue(game.runProgram(mission.example,false).success());assertNotEquals(mission,game.currentMission());}assertNull(game.currentMission());}
-    @Test void simulationDoesNotChangeRealFarm(){GameSession game=new GameSession();int before=game.inventory().count(Resource.WHEAT);game.simulate("drone.till(); drone.plant(WHEAT); drone.water();");assertEquals(before,game.inventory().count(Resource.WHEAT));assertEquals(0,game.farm().getGrowingCrops());}
+    @Test void simulationDoesNotChangeRealFarm(){GameSession game=new GameSession();assertTrue(game.runProgram().success());unlockAllFeatures(game);int before=game.inventory().count(Resource.WHEAT);var result=game.simulate("drone.till(); drone.plant(WHEAT); drone.water();");assertTrue(result.success(),result.error());assertEquals(before,game.inventory().count(Resource.WHEAT));assertEquals(0,game.farm().getGrowingCrops());}
     @Test void technologyUnlocksSeedsAndAdditionalDrones(){GameSession game=new GameSession();game.runProgram();unlockAllFeatures(game);assertTrue(game.unlock(Technology.CARROT_SEEDS));assertTrue(game.farm().isCropUnlocked(com.nexorural.farm.CropType.CARROT));for(int i=0;i<3;i++){var m=game.currentMission();assertNotNull(m);game.runProgram(m.example,false);}assertTrue(game.unlock(Technology.AUTOMATION_BAY));assertTrue(game.fleet().size()>=2);}
     @Test void saveRestoresFarmInventoryAndProgram(){GameSession original=new GameSession();original.runProgram();original.setProgram("drone.move(EAST);");var save=original.toSave();GameSession restored=new GameSession();restored.restore(save);assertEquals(original.program(),restored.program());assertEquals(original.inventory().coins(),restored.inventory().coins());assertEquals(original.farm().getGrowingCrops(),restored.farm().getGrowingCrops());assertEquals(original.farm().getX(),restored.farm().getX());}
     @Test void dronesHaveIndividualProgramsAndSaveTheirActiveSelection(){

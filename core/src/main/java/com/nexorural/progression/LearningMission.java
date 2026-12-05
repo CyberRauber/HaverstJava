@@ -2,7 +2,7 @@ package com.nexorural.progression;
 
 public enum LearningMission {
     COMMANDS("01 · Primeiro voo", "Colha a grama para conseguir feno", "Sequência de comandos", "drone.harvest();", 30),
-    VARIABLES("02 · Estoque inteligente", "Use uma variável para guardar uma quantidade", "Variáveis e tipos", "int ciclos = 3;\nwhile (ciclos > 0) {\n    drone.water();\n    ciclos = ciclos - 1;\n}", 45),
+    VARIABLES("02 · Estoque inteligente", "Use uma variável para controlar movimentos", "Variáveis, operadores e laços", "int passos = 3;\nwhile (passos > 0) {\n    drone.move(WEST);\n    passos = passos - 1;\n}", 45),
     CONDITIONS("03 · Colheita cuidadosa", "Use uma decisão antes de colher", "if, else e boolean", "if (drone.canHarvest()) {\n    drone.harvest();\n} else {\n    console.log(\"Ainda está crescendo\");\n}", 60),
     LOOPS("04 · Trabalho repetitivo", "Repita movimentos com um laço", "while e for", "for (int i = 0; i < 3; i = i + 1) {\n    drone.move(EAST);\n}", 75),
     METHODS("05 · Rotina reutilizável", "Crie seu próprio método", "Métodos e parâmetros", "void prepararLinha(int vezes) {\n    for (int i = 0; i < vezes; i = i + 1) {\n        drone.till();\n        drone.move(EAST);\n    }\n}\nprepararLinha(3);", 100),
