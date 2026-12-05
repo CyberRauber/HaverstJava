@@ -17,9 +17,9 @@ class GameSessionTest {
         GameSession game=new GameSession();game.runProgram();
         for(int i=0;i<3;i++){LearningMission m=game.currentMission();game.runProgram(m.example,false);}
         assertTrue(game.unlock(Technology.AUTOMATION_BAY));assertEquals(2,game.fleet().size());
-        int active=game.selectNextDrone();assertEquals(2,active);game.setProgram("drone.move(EAST);");
-        assertTrue(game.runProgram().success());assertEquals(0,game.farm().getX(1));assertEquals(2,game.farm().getX(2));
-        GameSession restored=new GameSession();restored.restore(game.toSave());assertEquals(2,restored.activeDroneId());assertEquals(2,restored.fleet().size());assertEquals("drone.move(EAST);",restored.program());assertEquals(2,restored.farm().getX(2));
+        int active=game.selectNextDrone();assertEquals(2,active);game.setProgram("drone.move(WEST);");
+        assertTrue(game.runProgram().success());assertEquals(3,game.farm().getX(1));assertEquals(1,game.farm().getX(2));
+        GameSession restored=new GameSession();restored.restore(game.toSave());assertEquals(2,restored.activeDroneId());assertEquals(2,restored.fleet().size());assertEquals("drone.move(WEST);",restored.program());assertEquals(1,restored.farm().getX(2));assertEquals(3,restored.farm().getX(1));
     }
 
 }
